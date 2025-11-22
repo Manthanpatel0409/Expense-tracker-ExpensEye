@@ -1,0 +1,10 @@
+Flask
+Flask-SQLAlchemy
+Flask-Cors
+python-dotenv
+PyJWT
+Werkzeug
+Pillow
+pytesseract
+pdf2image
+flask-bcrypt

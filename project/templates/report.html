@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports | OCR Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    .stat-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+      border: 1px solid #e0f2fe;
+      transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(13, 148, 136, 0.15);
+    }
+    .badge-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-teal-50 via-emerald-50 to-cyan-50 min-h-screen">
+
+  <!-- Header -->
+  <header class="sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-200/50 z-50 shadow-sm">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <!-- Logo -->
+        <div class="flex items-center space-x-2">
+          <i class="fas fa-chart-bar text-2xl text-teal-600"></i>
+          <span class="text-xl font-bold text-gray-800">Reports</span>
+        </div>
+        
+        <!-- Desktop Navigation -->
+        <div class="hidden md:flex items-center space-x-8">
+          <a href="{{ url_for('main.home') }}" class="text-slate-600 hover:text-teal-600 px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+            <i class="fas fa-home"></i>
+            <span>Home</span>
+          </a>
+          <a href="{{ url_for('main.view_expenses') }}" class="text-slate-600 hover:text-teal-600 px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+            <i class="fas fa-list"></i>
+            <span>Expenses</span>
+          </a>
+        </div>
+        
+        <!-- Right side buttons -->
+        <div class="flex items-center space-x-4">
+          <a href="{{ url_for('main.logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 hover:shadow-lg inline-flex items-center">
+            <i class="fas fa-sign-out-alt mr-2"></i> Logout
+          </a>
+        </div>
+
+        <!-- Mobile menu button -->
+        <div class="md:hidden">
+          <button onclick="toggleMobileMenu()" class="text-gray-600 hover:text-teal-600">
+            <i class="fas fa-bars text-xl"></i>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="hidden md:hidden bg-white/80 backdrop-blur-md border-t border-slate-200/50">
+      <div class="px-4 py-3 space-y-2">
+        <a href="{{ url_for('main.home') }}" class="block text-slate-600 hover:text-teal-600 font-medium py-2">Home</a>
+        <a href="{{ url_for('main.view_expenses') }}" class="block text-slate-600 hover:text-teal-600 font-medium py-2">Expenses</a>
+        <a href="{{ url_for('main.logout') }}" class="w-full block text-center bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full font-medium mt-2">
+          Logout
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <!-- Enhanced header section with badge and description -->
+    <div class="mb-12">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="inline-block badge-gradient text-white px-3 py-1 rounded-full text-sm font-semibold">Analytics</span>
+      </div>
+      <h2 class="text-4xl font-bold text-gray-900 mb-2">Expense Summary</h2>
+      <p class="text-gray-600">Track your spending patterns and financial insights at a glance</p>
+    </div>
+
+    <!-- Enhanced stats grid with gradient icons and better styling -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+      <!-- Total Spent Card -->
+      <div class="stat-card rounded-2xl p-6 border-2">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <p class="text-gray-600 text-sm font-medium mb-1">Total Spent</p>
+            <h3 class="text-3xl font-bold text-teal-600">₹{{ total_spent }}</h3>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center">
+            <i class="fas fa-wallet text-white"></i>
+          </div>
+        </div>
+        <p class="text-gray-500 text-xs">All time spending</p>
+      </div>
+
+      <!-- Total Expenses Card -->
+      <div class="stat-card rounded-2xl p-6 border-2">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <p class="text-gray-600 text-sm font-medium mb-1">Total Expenses</p>
+            <h3 class="text-3xl font-bold text-emerald-600">{{ total_expenses }}</h3>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center">
+            <i class="fas fa-receipt text-white"></i>
+          </div>
+        </div>
+        <p class="text-gray-500 text-xs">Total transactions</p>
+      </div>
+
+      <!-- This Month Card -->
+      <div class="stat-card rounded-2xl p-6 border-2">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <p class="text-gray-600 text-sm font-medium mb-1">This Month</p>
+            <h3 class="text-3xl font-bold text-cyan-600">{{ monthly_count }}</h3>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center">
+            <i class="fas fa-calendar-alt text-white"></i>
+          </div>
+        </div>
+        <p class="text-gray-500 text-xs">Monthly transactions</p>
+      </div>
+
+      <!-- Categories Card -->
+      <div class="stat-card rounded-2xl p-6 border-2">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <p class="text-gray-600 text-sm font-medium mb-1">Categories</p>
+            <h3 class="text-3xl font-bold text-orange-600">{{ category_count }}</h3>
+          </div>
+          <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center">
+            <i class="fas fa-tags text-white"></i>
+          </div>
+        </div>
+        <p class="text-gray-500 text-xs">Expense categories</p>
+      </div>
+    </div>
+
+    <!-- Enhanced table section with professional styling -->
+    <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-lg border border-teal-100 overflow-hidden">
+      <div class="p-8 border-b border-gray-200">
+        <div class="flex items-center gap-3 mb-2">
+          <i class="fas fa-fire text-orange-500 text-xl"></i>
+          <h3 class="text-2xl font-bold text-gray-800">Top 5 Expenses</h3>
+        </div>
+        <p class="text-gray-600 text-sm">Your highest spending items</p>
+      </div>
+      
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gradient-to-r from-teal-50 to-emerald-50 border-b border-gray-200">
+              <th class="px-8 py-4 text-left text-sm font-semibold text-gray-700">Expense Name</th>
+              <th class="px-8 py-4 text-right text-sm font-semibold text-gray-700">Amount (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for name, amount in top_expenses %}
+            <tr class="border-b border-gray-100 hover:bg-teal-50/50 transition-colors">
+              <td class="px-8 py-4 text-gray-800 font-medium">{{ name }}</td>
+              <td class="px-8 py-4 text-right">
+                <span class="inline-block badge-gradient text-white px-4 py-2 rounded-lg font-bold">₹{{ amount }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function toggleMobileMenu() {
+        const menu = document.getElementById('mobileMenu');
+        menu.classList.toggle('hidden');
+    }
+
+  
+  </script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Analytics - OCR Tracker</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#14b8a6',
+                        secondary: '#10b981',
+                        accent: '#f59e0b'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-teal-50 via-emerald-50 to-cyan-50 min-h-screen">
+
+    <header class="sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-200/50 z-50 shadow-sm">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-chart-line text-2xl text-primary"></i>
+                    <span class="text-xl font-bold text-gray-800">Analytics</span>
+                </div>
+
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="{{ url_for('main.home') }}" class="text-slate-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-home"></i><span>Home</span>
+                    </a>
+                    <a href="{{ url_for('main.view_expenses') }}" class="text-slate-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-list"></i><span>Expenses</span>
+                    </a>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('main.logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 hover:shadow-lg inline-flex items-center">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </a>
+                </div>
+
+                <div class="md:hidden">
+                    <button onclick="toggleMobileMenu()" class="text-gray-600 hover:text-primary">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div id="mobileMenu" class="hidden md:hidden bg-white/80 backdrop-blur-md border-t border-slate-200/50">
+            <div class="px-4 py-3 space-y-2">
+                <a href="{{ url_for('main.home') }}" class="block text-slate-600 hover:text-primary font-medium py-2">Home</a>
+                <a href="{{ url_for('main.view_expenses') }}" class="block text-slate-600 hover:text-primary font-medium py-2">Expenses</a>
+                <a href="{{ url_for('main.logout') }}" class="w-full block text-center bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full font-medium mt-2">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="mb-12">
+            <div class="inline-block bg-teal-100 text-primary px-4 py-2 rounded-full text-sm font-semibold mb-4">
+                <i class="fas fa-chart-pie mr-2"></i>Financial Overview
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-3">Expense Analytics Dashboard</h1>
+            <p class="text-lg text-gray-600">Track your spending patterns and gain insights into your financial habits</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div class="bg-white/70 backdrop-blur-md rounded-2xl p-6 shadow-lg border border-teal-100/50 hover:shadow-xl hover:border-teal-200 transition-all duration-300 hover:-translate-y-1">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-teal-100 to-teal-50 flex items-center justify-center">
+                        <i class="fas fa-wallet text-primary text-lg"></i>
+                    </div>
+                    <span class="text-xs font-semibold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">Total</span>
+                </div>
+                <div class="text-3xl font-bold text-gray-800 mb-1" id="total-spent">₹{{ total_spent | round(2) }}</div>
+                <div class="text-sm text-gray-600">Total Amount Spent</div>
+            </div>
+            <div class="bg-white/70 backdrop-blur-md rounded-2xl p-6 shadow-lg border border-teal-100/50 hover:shadow-xl hover:border-teal-200 transition-all duration-300 hover:-translate-y-1">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-emerald-100 to-emerald-50 flex items-center justify-center">
+                        <i class="fas fa-receipt text-secondary text-lg"></i>
+                    </div>
+                    <span class="text-xs font-semibold text-secondary bg-emerald-50 px-3 py-1 rounded-full">Count</span>
+                </div>
+                <div class="text-3xl font-bold text-gray-800 mb-1" id="total-expenses">{{ total_expenses }}</div>
+                <div class="text-sm text-gray-600">Total Transactions</div>
+            </div>
+            <div class="bg-white/70 backdrop-blur-md rounded-2xl p-6 shadow-lg border border-teal-100/50 hover:shadow-xl hover:border-teal-200 transition-all duration-300 hover:-translate-y-1">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-100 to-amber-50 flex items-center justify-center">
+                        <i class="fas fa-calendar text-accent text-lg"></i>
+                    </div>
+                    <span class="text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Month</span>
+                </div>
+                <div class="text-3xl font-bold text-gray-800 mb-1" id="monthly-count">{{ monthly_count }}</div>
+                <div class="text-sm text-gray-600">This Month</div>
+            </div>
+            <div class="bg-white/70 backdrop-blur-md rounded-2xl p-6 shadow-lg border border-teal-100/50 hover:shadow-xl hover:border-teal-200 transition-all duration-300 hover:-translate-y-1">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-100 to-blue-50 flex items-center justify-center">
+                        <i class="fas fa-tags text-blue-600 text-lg"></i>
+                    </div>
+                    <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Types</span>
+                </div>
+                <div class="text-3xl font-bold text-gray-800 mb-1" id="category-count">{{ category_count }}</div>
+                <div class="text-sm text-gray-600">Categories Used</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+            <div class="lg:col-span-2 bg-white/70 backdrop-blur-md rounded-2xl p-8 shadow-lg border border-teal-100/50">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800 flex items-center">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center mr-3">
+                                <i class="fas fa-chart-line text-white"></i>
+                            </div>
+                            Monthly Spending Trend
+                        </h2>
+                    </div>
+                </div>
+                <div class="relative h-80 -mx-2">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white/70 backdrop-blur-md rounded-2xl p-8 shadow-lg border border-teal-100/50">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-accent to-orange-500 flex items-center justify-center mr-3">
+                        <i class="fas fa-star text-white"></i>
+                    </div>
+                    Top 5 Expenses
+                </h2>
+                <div class="space-y-3" id="top-expenses">
+                    {% for exp in top_expenses %}
+                    <div class="flex items-center justify-between p-4 bg-gradient-to-r from-teal-50/50 to-emerald-50/50 rounded-xl border border-teal-100/30 hover:border-teal-200 transition-all duration-300">
+                        <span class="font-medium text-gray-700 truncate">{{ exp.name }}</span>
+                        <span class="font-bold text-primary whitespace-nowrap ml-2">₹{{ exp.amount | round(2) }}</span>
+                    </div>
+                    {% else %}
+                    <p class="text-gray-500 text-center py-4">No expenses found.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white/70 backdrop-blur-md rounded-2xl p-8 shadow-lg border border-teal-100/50 mb-12">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-secondary to-emerald-600 flex items-center justify-center mr-3">
+                    <i class="fas fa-pie-chart text-white"></i>
+                </div>
+                Category Breakdown
+            </h2>
+            <div class="relative h-96 -mx-2">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white/70 backdrop-blur-md rounded-2xl p-8 shadow-lg border border-teal-100/50">
+            <h3 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+                <i class="fas fa-download text-primary mr-3"></i>
+                Export Your Report
+            </h3>
+            <div class="flex flex-wrap justify-start gap-4">
+                <button onclick="exportData('pdf')" class="bg-gradient-to-r from-red-500 to-red-600 text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all duration-300 flex items-center space-x-2 font-medium">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>PDF Report</span>
+                </button>
+                <button onclick="exportData('excel')" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all duration-300 flex items-center space-x-2 font-medium">
+                    <i class="fas fa-file-excel"></i>
+                    <span>Excel Sheet</span>
+                </button>
+                <button onclick="exportData('csv')" class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all duration-300 flex items-center space-x-2 font-medium">
+                    <i class="fas fa-file-csv"></i>
+                    <span>CSV Export</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+        const monthlyChart = new Chart(monthlyCtx, {
+            type: 'line',
+            data: {
+                labels: JSON.parse('{{ monthly_labels | safe }}'),
+                datasets: [{
+                    label: 'Amount Spent (₹)',
+                    data: JSON.parse('{{ monthly_values | safe }}'),
+                    backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                    borderColor: '#14b8a6',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#14b8a6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#e2e8f0' }, ticks: { color: '#64748b' } },
+                    x: { grid: { color: '#e2e8f0' }, ticks: { color: '#64748b' } }
+                }
+            }
+        });
+
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        const categoryChart = new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+                labels: JSON.parse('{{ category_labels | safe }}'),
+                datasets: [{
+                    label: 'Category',
+                    data: JSON.parse('{{ category_values | safe }}'),
+                    backgroundColor: ['#14b8a6', '#10b981', '#059669', '#047857', '#065f46', '#064e3b'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#64748b', padding: 20, usePointStyle: true } }
+                }
+            }
+        });
+
+        function csvEscape(cell) {
+          if (cell === null || cell === undefined) return '';
+          const s = String(cell);
+          if (s.includes('"') || s.includes(',') || s.includes('\n')) {
+            return `"${s.replace(/"/g, '""')}"`;
+          }
+          return s;
+        }
+
+        function gatherReportData() {
+          const totalSpent = document.getElementById('total-spent').textContent.trim();
+          const totalExpenses = document.getElementById('total-expenses').textContent.trim();
+          const monthlyCount = document.getElementById('monthly-count').textContent.trim();
+          const categoryCount = document.getElementById('category-count').textContent.trim();
+
+          const topExpenseNodes = document.querySelectorAll('#top-expenses > div');
+          const topExpenses = [];
+          topExpenseNodes.forEach(div => {
+            const name = div.querySelector('span')?.textContent?.trim() || '';
+            const amount = div.querySelector('span + span')?.textContent?.trim() || '';
+            if (name) topExpenses.push({ name, amount });
+          });
+
+          let monthlyLabels = [];
+          let monthlyValues = [];
+          try {
+            monthlyLabels = monthlyChart.data.labels || [];
+            monthlyValues = monthlyChart.data.datasets[0].data || [];
+          } catch (e) {
+            monthlyLabels = JSON.parse('{{ monthly_labels | safe }}') || [];
+            monthlyValues = JSON.parse('{{ monthly_values | safe }}') || [];
+          }
+
+          let categoryLabels = [];
+          let categoryValues = [];
+          try {
+            categoryLabels = categoryChart.data.labels || [];
+            categoryValues = categoryChart.data.datasets[0].data || [];
+          } catch (e) {
+            categoryLabels = JSON.parse('{{ category_labels | safe }}') || [];
+            categoryValues = JSON.parse('{{ category_values | safe }}') || [];
+          }
+
+          return {
+            totalSpent, totalExpenses, monthlyCount, categoryCount,
+            topExpenses, monthlyLabels, monthlyValues, categoryLabels, categoryValues
+          };
+        }
+
+        function generateCSV(data) {
+          const rows = [];
+          rows.push(['Expense Analytics Report']);
+          rows.push([]);
+          rows.push(['Total Spent', data.totalSpent]);
+          rows.push(['Total Transactions', data.totalExpenses]);
+          rows.push(['This Month (count)', data.monthlyCount]);
+          rows.push(['Categories Used', data.categoryCount]);
+          rows.push([]);
+          rows.push(['Top 5 Expenses']);
+          rows.push(['Name', 'Amount']);
+          data.topExpenses.forEach(exp => { rows.push([exp.name, exp.amount]); });
+          rows.push([]);
+          rows.push(['Monthly Data']);
+          rows.push(['Month', 'Amount']);
+          for (let i = 0; i < data.monthlyLabels.length; i++) {
+            rows.push([data.monthlyLabels[i], `₹${data.monthlyValues[i]}`]);
+          }
+          rows.push([]);
+          rows.push(['Category Breakdown']);
+          rows.push(['Category', 'Amount']);
+          for (let i = 0; i < data.categoryLabels.length; i++) {
+            rows.push([data.categoryLabels[i], `₹${data.categoryValues[i]}`]);
+          }
+
+          const csvLines = rows.map(row => row.map(csvEscape).join(',')).join('\r\n');
+          return '\uFEFF' + csvLines;
+        }
+
+        function exportExcel(data) {
+          if (typeof XLSX === 'undefined') {
+            alert('Excel export requires SheetJS. Add the library to your <head>.');
+            return;
+          }
+
+          const summarySheet = [
+            ['Expense Analytics Report'],
+            [],
+            ['Total Spent', data.totalSpent],
+            ['Total Transactions', data.totalExpenses],
+            ['This Month (count)', data.monthlyCount],
+            ['Categories Used', data.categoryCount]
+          ];
+
+          const topExpSheet = [['Name', 'Amount']];
+          data.topExpenses.forEach(e => topExpSheet.push([e.name, e.amount]));
+
+          const monthlySheet = [['Month', 'Amount']];
+          for (let i = 0; i < data.monthlyLabels.length; i++) {
+            monthlySheet.push([data.monthlyLabels[i], data.monthlyValues[i]]);
+          }
+
+          const categorySheet = [['Category', 'Amount']];
+          for (let i = 0; i < data.categoryLabels.length; i++) {
+            categorySheet.push([data.categoryLabels[i], data.categoryValues[i]]);
+          }
+
+          const wb = XLSX.utils.book_new();
+          const ws1 = XLSX.utils.aoa_to_sheet(summarySheet);
+          const ws2 = XLSX.utils.aoa_to_sheet(topExpSheet);
+          const ws3 = XLSX.utils.aoa_to_sheet(monthlySheet);
+          const ws4 = XLSX.utils.aoa_to_sheet(categorySheet);
+
+          XLSX.utils.book_append_sheet(wb, ws1, 'Summary');
+          XLSX.utils.book_append_sheet(wb, ws2, 'TopExpenses');
+          XLSX.utils.book_append_sheet(wb, ws3, 'Monthly');
+          XLSX.utils.book_append_sheet(wb, ws4, 'Categories');
+
+          [ws1, ws2, ws3, ws4].forEach(ws => {
+            if (!ws['!ref']) return;
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            const colWidths = [];
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+              let max = 10;
+              for (let R = range.s.r; R <= range.e.r; ++R) {
+                const cellAddress = { c: C, r: R };
+                const cellRef = XLSX.utils.encode_cell(cellAddress);
+                const cell = ws[cellRef];
+                if (cell && cell.v) {
+                  const l = String(cell.v).length;
+                  if (l > max) max = l;
+                }
+              }
+              colWidths.push({ wch: Math.min(Math.max(max, 10), 50) });
+            }
+            ws['!cols'] = colWidths;
+          });
+
+          XLSX.writeFile(wb, `expense-analytics-${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+
+        async function exportPDF(data) {
+          if (!window.jspdf) {
+            alert('PDF export requires jsPDF. Add the library to your <head>.');
+            return;
+          }
+
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+          const margin = 40;
+          let y = margin;
+
+          doc.setFontSize(18);
+          doc.text('Expense Analytics Report', margin, y);
+          y += 24;
+
+          doc.setFontSize(11);
+          doc.text(`Date: ${new Date().toLocaleString()}`, margin, y);
+          y += 18;
+          doc.text(`Total Spent: ${data.totalSpent}`, margin, y);
+          y += 14;
+          doc.text(`Total Transactions: ${data.totalExpenses}`, margin, y);
+          y += 14;
+          doc.text(`This Month (count): ${data.monthlyCount}`, margin, y);
+          y += 14;
+          doc.text(`Categories Used: ${data.categoryCount}`, margin, y);
+          y += 20;
+
+          doc.setFontSize(12);
+          doc.text('Top Expenses', margin, y);
+          y += 12;
+          doc.setFontSize(10);
+          data.topExpenses.forEach(exp => {
+            doc.text(`${exp.name}`, margin, y);
+            doc.text(`${exp.amount}`, margin + 350, y);
+            y += 12;
+          });
+          y += 8;
+
+          try {
+            const monthlyCanvas = document.getElementById('monthlyChart');
+            const categoryCanvas = document.getElementById('categoryChart');
+
+            const addChartImage = (canvas, x, yPos, maxW) => {
+              const imgData = canvas.toDataURL('image/png', 1.0);
+              const ratio = canvas.width / canvas.height;
+              const w = Math.min(maxW, canvas.width * 0.5);
+              const h = w / ratio;
+              doc.addImage(imgData, 'PNG', x, yPos, w, h);
+              return h;
+            };
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const usableW = pageWidth - margin * 2;
+            if (y + 250 > doc.internal.pageSize.getHeight()) {
+              doc.addPage();
+              y = margin;
+            }
+            doc.text('Monthly Spending Trend', margin, y);
+            y += 10;
+            const h1 = addChartImage(monthlyCanvas, margin, y, usableW);
+            y += h1 + 12;
+
+            if (y + 200 > doc.internal.pageSize.getHeight()) {
+              doc.addPage();
+              y = margin;
+            }
+            doc.text('Category Breakdown', margin, y);
+            y += 10;
+            const h2 = addChartImage(categoryCanvas, margin, y, usableW);
+            y += h2 + 12;
+
+          } catch (e) {
+            console.warn('Could not render charts into PDF', e);
+          }
+
+          doc.save(`expense-analytics-${new Date().toISOString().slice(0,10)}.pdf`);
+        }
+
+        async function exportData(format) {
+          const btn = (typeof event !== 'undefined' && event && event.target) ? event.target.closest('button') : null;
+          const originalText = btn ? btn.innerHTML : null;
+          if (btn) { btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>Exporting...`; btn.disabled = true; }
+
+          const data = gatherReportData();
+
+          try {
+            if (format === 'csv') {
+              const csv = generateCSV(data);
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const a = document.createElement('a');
+              const url = URL.createObjectURL(blob);
+              a.href = url;
+              a.download = `expense-analytics-${new Date().toISOString().slice(0,10)}.csv`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              URL.revokeObjectURL(url);
+            } else if (format === 'excel') {
+              exportExcel(data);
+            } else if (format === 'pdf') {
+              await exportPDF(data);
+            } else {
+              alert('Unknown export format: ' + format);
+            }
+          } catch (err) {
+            console.error('Export failed', err);
+            alert('Export failed: ' + err.message);
+          } finally {
+            if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
+          }
+        }
+
+        function animateValue(elementId, newValue) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            element.style.transform = 'scale(1.1)';
+            element.style.color = '#14b8a6';
+            setTimeout(() => {
+                element.textContent = newValue;
+                element.style.transform = 'scale(1)';
+                element.style.color = '';
+            }, 200);
+        }
+
+        function updateStats() {
+            const totalSpent = Math.floor(Math.random() * 5000) + 15000;
+            const totalExpenses = Math.floor(Math.random() * 10) + 20;
+            const monthlyCount = Math.floor(Math.random() * 5) + 5;
+            const categoryCount = Math.floor(Math.random() * 3) + 5;
+
+            animateValue('total-spent', `₹${totalSpent.toLocaleString()}`);
+            animateValue('total-expenses', totalExpenses);
+            animateValue('monthly-count', monthlyCount);
+            animateValue('category-count', categoryCount);
+        }
+
+        setInterval(updateStats, 30000);
+
+  
+    </script>
+</body>
+</html>

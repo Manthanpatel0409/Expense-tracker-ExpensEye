@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | ExpensEye - Smart Expense Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'inter': ['Inter', 'sans-serif'],
+          },
+          colors: {
+            'primary': {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              900: '#134e4a',
+            },
+            'secondary': {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #0d9488 0%, #059669 50%, #10b981 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0f766e 0%, #047857 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(13, 148, 136, 0.3);
+        }
+        .stat-icon {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        .dashboard-banner {
+    background: linear-gradient(
+        90deg,
+        rgba(13,148,136,0.08) 0%,
+        rgba(20,184,166,0.06) 50%,
+        rgba(16,185,129,0.05) 100%
+    );
+    border: 1px solid rgba(14,148,136,0.12);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+}
+
+
+    </style>
+</head>
+<body class="font-inter bg-gradient-to-br from-slate-50 to-primary-50 text-slate-800 min-h-screen">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div id="flash-container" class="fixed top-5 right-5 z-50 space-y-3 w-full max-w-sm" style="z-index: 1000;">
+        {% for category, message in messages %}
+        <div class="toast-message p-4 rounded-lg shadow-lg flex items-center space-x-3 
+                    {% if category == 'success' %}bg-green-500 text-white
+                    {% else %}bg-red-500 text-white{% endif %}"
+             style="opacity: 1; transition: opacity 0.5s ease;">
+            
+            {% if category == 'success' %}
+            <i class="fas fa-check-circle text-xl"></i>
+            {% else %}
+            <i class="fas fa-times-circle text-xl"></i>
+            {% endif %}
+            
+            <span class="flex-1">{{ message }}</span>
+            
+            <button onclick="this.parentElement.style.opacity='0'; setTimeout(() => this.parentElement.remove(), 500);" class="text-white/70 hover:text-white text-2xl font-bold">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', (event) => {
+        const toasts = document.querySelectorAll('.toast-message');
+        toasts.forEach((toast, index) => {
+          setTimeout(() => {
+            if (toast) {
+              toast.style.opacity = '0';
+              setTimeout(() => toast.remove(), 500);
+            }
+          }, 5000 + (index * 500));
+        });
+      });
+    </script>
+    {% endif %}
+    {% endwith %}
+
+    <header class="sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-200/50 z-50 shadow-sm">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-receipt text-2xl text-primary-600"></i>
+                    <span class="text-xl font-bold text-gray-800">ExpensEye</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="{{ url_for('main.index') }}" class="text-slate-600 hover:text-primary-600 px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="{{ url_for('main.view_expenses') }}" class="text-slate-600 hover:text-primary-600 px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <span>Expenses</span>
+                    </a>
+                    <a href="{{ url_for('main.analytics') }}" class="text-slate-600 hover:text-primary-600 px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Analytics</span>
+                    </a>
+                    <a href="{{ url_for('main.report') }}" class="text-slate-600 hover:text-primary-600 px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Reports</span>
+                    </a>
+                </div>
+                
+                <!-- Right side buttons -->
+                <div class="flex items-center space-x-4">
+
+                    <button onclick="openBankModal()" class="text-slate-600 hover:text-purple-600 px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-university text-lg"></i>
+                        <span>Bank Account</span>
+                    </button>
+
+                    <a href="{{ url_for('main.profile') }}" class="hidden md:flex">
+                        <img src="{{ url_for('static', filename='profile_pics/' + user.profile_image) }}" alt="Profile" 
+                             class="w-10 h-10 rounded-full border-2 border-primary-500 hover:opacity-80 transition-opacity">
+                    </a>
+                    <a href="{{ url_for('main.logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 hover:shadow-lg inline-flex items-center">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </a>
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="md:hidden">
+                    <button onclick="toggleMobileMenu()" class="text-gray-600 hover:text-primary-600">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Mobile menu -->
+        <div id="mobileMenu" class="hidden md:hidden bg-white/80 backdrop-blur-md border-t border-slate-200/50">
+            <div class="px-4 py-3 space-y-2">
+                <a href="{{ url_for('main.index') }}" class="block text-slate-600 hover:text-primary-600 font-medium py-2">Dashboard</a>
+                <a href="{{ url_for('main.view_expenses') }}" class="block text-slate-600 hover:text-primary-600 font-medium py-2">Expenses</a>
+                <a href="{{ url_for('main.analytics') }}" class="block text-slate-600 hover:text-primary-600 font-medium py-2">Analytics</a>
+                <a href="{{ url_for('main.report') }}" class="block text-slate-600 hover:text-primary-600 font-medium py-2">Reports</a>
+
+                <button onclick="openBankModal()" class="block w-full text-left text-slate-600 hover:text-purple-600 font-medium py-2">
+                    Bank Account
+                </button>
+
+                <a href="{{ url_for('main.profile') }}" class="flex items-center justify-between text-slate-600 hover:text-primary-600 font-medium py-2">
+                    <span>My Profile</span>
+                    <img src="{{ url_for('static', filename='profile_pics/' + user.profile_image) }}" alt="Profile" 
+                         class="w-8 h-8 rounded-full border border-primary-500">
+                </a>
+                <a href="{{ url_for('main.logout') }}" class="w-full block text-center bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full font-medium mt-2">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div class="rounded-3xl p-8 md:p-12 mb-12 card-hover dashboard-banner">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <div class="mb-6 md:mb-0 md:flex-1">
+                    <h1 class="text-4xl md:text-5xl font-bold text-slate-900 mb-3 leading-tight">
+                        Welcome back, <span class="bg-gradient-to-r from-primary-600 to-secondary-500 bg-clip-text text-transparent">{{ user.first_name }}</span>! 
+                    </h1>
+                    <p class="text-lg text-slate-600 font-medium">Track your expenses and manage your finances with intelligence</p>
+                </div>
+                <div class="hidden lg:flex items-center justify-center">
+                 
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div class="group bg-gradient-to-br from-white to-primary-50/50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-primary-100/50">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-primary-500 to-primary-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <i class="fas fa-dollar-sign text-white text-2xl"></i>
+                    </div>
+                </div>
+                <div class="text-sm text-slate-500 font-medium mb-2">Total Expenses</div>
+                <div class="text-4xl font-bold text-slate-900" id="stat-total-spent">₹{{ total_spent | round(2) }}</div>
+                <div class="text-xs text-slate-400 mt-2">All-time spending</div>
+            </div>
+            
+            <div class="group bg-gradient-to-br from-white to-secondary-50/50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-secondary-100/50">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-secondary-500 to-secondary-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <i class="fas fa-calendar-month text-white text-2xl"></i>
+                    </div>
+                </div>
+                <div class="text-sm text-slate-500 font-medium mb-2">This Month</div>
+                <div class="text-4xl font-bold text-slate-900" id="stat-this-month">₹{{ this_month_spent | round(2) }}</div>
+                <div class="text-xs text-slate-400 mt-2">Monthly spending</div>
+            </div>
+            
+            <div class="group bg-gradient-to-br from-white to-primary-50/50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-primary-100/50">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-primary-600 to-primary-700 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <i class="fas fa-tags text-white text-2xl"></i>
+                    </div>
+                </div>
+                <div class="text-sm text-slate-500 font-medium mb-2">Categories</div>
+                <div class="text-4xl font-bold text-slate-900" id="stat-categories">{{ category_count }}</div>
+                <div class="text-xs text-slate-400 mt-2">Active categories</div>
+            </div>
+            
+            <div class="group bg-gradient-to-br from-white to-slate-50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-slate-200/50">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-slate-700 to-slate-800 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <i class="fas fa-receipt text-white text-2xl"></i>
+                    </div>
+                </div>
+                <div class="text-sm text-slate-500 font-medium mb-2">Receipts Processed</div>
+                <div class="text-4xl font-bold text-slate-900" id="stat-receipts">{{ receipt_count }}</div>
+                <div class="text-xs text-slate-400 mt-2">Total receipts scanned</div>
+            </div>
+        </div>
+
+        <div class="bg-white/80 backdrop-blur-md rounded-2xl p-6 mb-12 shadow-lg border border-teal-100/50">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-heartbeat text-red-500 mr-2"></i> Financial Health
+                </h3>
+                
+                {% set badge_class = 'bg-gray-100 text-gray-600' %}
+                {% if health_color == 'green' %} {% set badge_class = 'bg-green-100 text-green-800' %}
+                {% elif health_color == 'yellow' %} {% set badge_class = 'bg-yellow-100 text-yellow-800' %}
+                {% elif health_color == 'orange' %} {% set badge_class = 'bg-orange-100 text-orange-800' %}
+                {% elif health_color == 'red' %} {% set badge_class = 'bg-red-100 text-red-800' %}
+                {% endif %}
+                
+                <span id="health-badge" class="px-3 py-1 rounded-full text-sm font-semibold {{ badge_class }}">
+                    {{ health_status }}
+                </span>
+            </div>
+            
+            <div class="mb-2 flex justify-between text-sm font-medium text-gray-600">
+                <span>Spent: <span id="health-spent">₹{{ this_month_spent }}</span></span>
+                <span>Salary: <span id="health-salary">₹{{ salary }}</span></span>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
+                <div id="health-bar" 
+                    class="bg-gray-400 h-4 rounded-full transition-all duration-1000" 
+                    style="--w: {{ health_width }}%; --c: {{ health_color }}; width: var(--w);          background-color: var(--c);">
+                </div>
+            </div>
+            
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-info-circle text-blue-500"></i>
+                    </div>
+                    <div class="ml-3">
+                        <p class="text-sm text-blue-700 font-medium" id="health-advice">
+                            {{ advice }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- Add Expense Card -->
+            <div class="group bg-gradient-to-br from-white to-primary-50/50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-primary-100/50">
+                <div class="w-16 h-16 bg-gradient-to-br from-primary-500 to-primary-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fas fa-plus text-white text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-3">Add New Expense</h3>
+                <p class="text-slate-600 leading-relaxed mb-6">Manually add a new expense to your tracker with detailed categorization and notes.</p>
+                <button onclick="addExpense()" class="btn-primary w-full text-white py-3 px-4 rounded-full font-semibold transition-all duration-200">
+                    <i class="fas fa-plus mr-2"></i>
+                    Add Expense
+                </button>
+            </div>
+            
+            <!-- Upload Receipt Card -->
+            <div class="group bg-gradient-to-br from-white to-secondary-50/50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-secondary-100/50">
+                <div class="w-16 h-16 bg-gradient-to-br from-secondary-500 to-secondary-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fas fa-camera text-white text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-3">Upload Receipt</h3>
+                <p class="text-slate-600 leading-relaxed mb-6">Upload a receipt image and let OCR automatically extract details and amounts.</p>
+                <button onclick="uploadReceipt()" class="btn-primary w-full text-white py-3 px-4 rounded-full font-semibold transition-all duration-200">
+                    <i class="fas fa-upload mr-2"></i>
+                    Upload Receipt
+                </button>
+            </div>
+            
+            <!-- View Reports Card -->
+            <div class="group bg-gradient-to-br from-white to-primary-50/50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-primary-100/50">
+                <div class="w-16 h-16 bg-gradient-to-br from-primary-600 to-primary-700 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fas fa-chart-line text-white text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-3">View Reports</h3>
+                <p class="text-slate-600 leading-relaxed mb-6">Generate detailed reports and analytics for your expenses and spending patterns.</p>
+                <a href="{{ url_for('main.report') }}" class="btn-primary w-full text-white py-3 px-4 rounded-full font-semibold text-center block transition-all duration-200">
+                    <i class="fas fa-chart-bar mr-2"></i>
+                    View Reports
+                </a>
+            </div>
+            
+            <!-- Manage Categories Card -->
+            <div class="group bg-gradient-to-br from-white to-slate-50 p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-slate-200/50">
+                <div class="w-16 h-16 bg-gradient-to-br from-slate-700 to-slate-800 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fas fa-cog text-white text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-3">Manage Categories</h3>
+                <p class="text-slate-600 leading-relaxed mb-6">Organize your expenses by creating and managing custom expense categories.</p>
+                <button onclick="manageCategories()" class="btn-primary w-full text-white py-3 px-4 rounded-full font-semibold transition-all duration-200">
+                    <i class="fas fa-tags mr-2"></i>
+                    Manage Categories
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        </div>
+
+    <div id="bank-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl border border-purple-100">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
+                        <i class="fas fa-university text-purple-600 text-xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800">Bank Sync</h3>
+                </div>
+                <button onclick="closeBankModal()" class="text-gray-400 hover:text-gray-600 text-2xl transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div id="bank-status-area" class="text-center">
+                {% if user.is_bank_connected %}
+                    <div class="mb-6">
+                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3 animate-bounce">
+                            <i class="fas fa-check text-green-600 text-2xl"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-800">Account Connected</h4>
+                        <p class="text-slate-500 mt-1">HDFC Bank •••• {{ user.bank_account_number[-4:] }}</p>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <button onclick="syncTransactions()" class="btn-primary w-full text-white py-3 px-4 rounded-xl font-semibold transition-all duration-200 flex items-center justify-center" style="background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);">
+                            <i class="fas fa-sync mr-2"></i> Sync Latest Transactions
+                        </button>
+                        <button onclick="disconnectBank()" class="w-full py-3 px-4 rounded-xl border-2 border-red-100 text-red-500 hover:bg-red-50 font-medium transition-all">
+                            Disconnect Account
+                        </button>
+                    </div>
+                {% else %}
+                    <div class="mb-6">
+                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-plug text-slate-400 text-2xl"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-gray-800">No Account Linked</h4>
+                        <p class="text-slate-500 mt-2 leading-relaxed">Connect your primary bank account to automatically import and categorize your daily expenses.</p>
+                    </div>
+                    <button onclick="connectBank()" class="btn-primary w-full text-white py-3 px-4 rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-purple-200" style="background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);">
+                        <i class="fas fa-link mr-2"></i>
+                        Connect Bank Securely
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+  <footer class="bg-white border-t border-slate-200/50 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fas fa-receipt text-2xl text-primary-600"></i>
+                        <span class="text-xl font-bold text-gray-800">ExpensEye</span>
+                    </div>
+                    <p class="text-slate-600 text-sm">Smart expense tracking made easy with AI-powered insights.</p>
+                    <p class="text-slate-400 text-sm mt-4">&copy; 2025 ExpensEye. All rights reserved.</p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-900 tracking-wider uppercase mb-4">Quick Links</h3>
+                    <ul class="space-y-3">
+                        <li><a href="{{ url_for('main.index') }}#features" class="text-slate-600 hover:text-primary-600 transition-colors">Features</a></li>
+                        <li><a href="{{ url_for('main.index') }}#pricing" class="text-slate-600 hover:text-primary-600 transition-colors">Pricing</a></li>
+                        <li><a href="{{ url_for('main.index') }}#about" class="text-slate-600 hover:text-primary-600 transition-colors">About Us</a></li>
+                        <li><a href="{{ url_for('main.index') }}#contact" class="text-slate-600 hover:text-primary-600 transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-900 tracking-wider uppercase mb-4">Follow Us</h3>
+                    <div class="flex space-x-5">
+                        <a href="#" class="text-slate-400 hover:text-primary-600 transition-colors">
+                            <i class="fab fa-twitter text-xl"></i>
+                        </a>
+                        <a href="#" class="text-slate-400 hover:text-primary-600 transition-colors">
+                            <i class="fab fa-github text-xl"></i>
+                        </a>
+                        <a href="#" class="text-slate-400 hover:text-primary-600 transition-colors">
+                            <i class="fab fa-linkedin text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </footer>
+
+   <script>
+    function toggleMobileMenu() {
+        const menu = document.getElementById('mobileMenu');
+        menu.classList.toggle('hidden');
+    }
+
+    async function updateDashboardStats() {
+        try {
+            const response = await fetch("{{ url_for('main.get_dashboard_stats') }}");
+            if (!response.ok) throw new Error('Network response was not ok');
+            const stats = await response.json();
+
+            document.getElementById('stat-total-spent').textContent = `₹${stats.total_spent.toFixed(2)}`;
+            document.getElementById('stat-this-month').textContent = `₹${stats.this_month_spent.toFixed(2)}`;
+            document.getElementById('stat-categories').textContent = stats.category_count;
+            document.getElementById('stat-receipts').textContent = stats.receipt_count;
+
+            if (stats.salary > 0) {
+                document.getElementById('health-salary').textContent = `₹${stats.salary.toLocaleString()}`;
+                document.getElementById('health-spent').textContent = `₹${stats.this_month_spent.toLocaleString()}`;
+                document.getElementById('health-advice').textContent = stats.advice;
+                
+                const badge = document.getElementById('health-badge');
+                badge.textContent = stats.health_status;
+
+                const colors = {
+                    'green': ['bg-green-100', 'text-green-800', 'bg-green-500'],
+                    'yellow': ['bg-yellow-100', 'text-yellow-800', 'bg-yellow-500'],
+                    'orange': ['bg-orange-100', 'text-orange-800', 'bg-orange-500'],
+                    'red': ['bg-red-100', 'text-red-800', 'bg-red-500']
+                };
+                const c = colors[stats.health_color] || ['bg-gray-100', 'text-gray-800', 'bg-gray-400'];
+                
+                badge.className = `px-3 py-1 rounded-full text-sm font-semibold ${c[0]} ${c[1]}`;
+                document.getElementById('health-bar').className = `h-4 rounded-full transition-all duration-1000 ${c[2]}`;
+
+                let width = (stats.this_month_spent / stats.salary) * 100;
+                if(width > 100) width = 100;
+                document.getElementById('health-bar').style.width = `${width}%`;
+            }
+
+        } catch (error) {
+            console.error('Failed to fetch dashboard stats:', error);
+        }
+    }
+
+    async function fetchCategories() {
+      try {
+        const resp = await fetch("{{ url_for('main.get_categories') }}");
+        if (!resp.ok) throw new Error('Network response not ok');
+        const data = await resp.json();
+        if (data && data.success && Array.isArray(data.categories)) {
+          return data.categories;
+        }
+        return [];
+      } catch (err) {
+        console.warn('fetchCategories failed', err);
+        return [];
+      }
+    }
+
+    function populateCategorySelect(selectEl, categories, selected) {
+      if (!selectEl) return;
+      selectEl.innerHTML = '';
+ 
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = 'Select Category';
+      selectEl.appendChild(defaultOpt);
+
+      categories.forEach(cat => {
+        const opt = document.createElement('option');
+        
+        const value = cat.id || cat;
+        const label = cat.name || cat;
+
+        opt.value = value;
+        opt.textContent = label;
+        
+        // Select if it matches
+        if (selected && (selected == value || selected === label)) {
+            opt.selected = true;
+        }
+        
+        selectEl.appendChild(opt);
+      });
+    }
+
+    async function refreshAllCategorySelects() {
+      const cats = await fetchCategories();
+      document.querySelectorAll('select[name="category"]').forEach(sel => {
+        populateCategorySelect(sel, cats, sel.value);
+      });
+    }
+
+    function addExpense() {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+        modal.innerHTML = `
+            <div class="glass-effect rounded-2xl p-8 max-w-md mx-4 w-full">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6">Add Expense</h2>
+                <form id="add-expense-form" class="space-y-4">
+                    <input type="text" name="name" placeholder="Expense name" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                    <input type="number" step="0.01" name="amount" placeholder="Amount" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                    <select name="category" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                        <option value="">Loading categories...</option>
+                    </select>
+                    <input type="date" name="date" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                    <textarea name="text" placeholder="Add a note (optional)" rows="3"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all resize-none"></textarea>
+                    <div class="flex justify-between gap-3 pt-4">
+                        <button type="button" onclick="this.closest('.fixed').remove()" 
+                            class="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full font-semibold transition-colors">Cancel</button>
+                        <button type="submit" 
+                            class="flex-1 btn-primary px-4 py-3 rounded-full text-white font-semibold">Save</button>
+                    </div>
+                </form>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+        modal.querySelector('input[type="date"]').value = new Date().toISOString().split('T')[0];
+
+        // Populate categories dynamically into the select
+        fetchCategories().then(cats => {
+          const sel = modal.querySelector('select[name="category"]');
+          if (sel) populateCategorySelect(sel, cats);
+        });
+
+        const form = modal.querySelector('#add-expense-form');
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const saveButton = form.querySelector('button[type="submit"]');
+            saveButton.disabled = true;
+            saveButton.textContent = 'Saving...';
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch("{{ url_for('main.add_expense') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    await updateDashboardStats();
+                    modal.remove();
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error('Failed to add expense:', error);
+                alert('Error: ' + error.message);
+                saveButton.disabled = false;
+                saveButton.textContent = 'Save';
+            }
+        });
+    }
+
+    function showOcrModal(data) {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+        modal.innerHTML = `
+            <div class="glass-effect rounded-2xl p-8 max-w-lg mx-4 w-full">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6">Confirm Scanned Expense</h2>
+                
+                <form id="confirm-expense-form" class="space-y-4">
+                    <input type="hidden" name="file_hash" value="${data.file_hash}">
+                    <input type="hidden" name="file_path" value="${data.file_path}">
+                    <input type="text" name="name" value="${data.expense_name}" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                    
+                    <input type="number" step="0.01" name="amount" value="${data.amount.toFixed(2)}" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                    
+                    <select name="category" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                        <option value="">Loading categories...</option>
+                    </select>
+                    
+                    <input type="date" name="date" required
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all">
+                    
+                    <textarea name="text" placeholder="Scanned text..." rows="4"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all resize-none">${data.raw_text}</textarea>
+                    
+                    <div class="flex justify-between gap-3 pt-4">
+                        <button type="button" onclick="this.closest('.fixed').remove()" 
+                            class="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-full font-semibold transition-colors">Cancel</button>
+                        <button type="submit" 
+                            class="flex-1 btn-primary px-4 py-3 rounded-full text-white font-semibold">Save Expense</button>
+                    </div>
+                </form>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+        modal.querySelector('input[type="date"]').value = new Date().toISOString().split('T')[0];
+
+        // Populate categories dynamically and attempt to preselect 'Uncategorized' or any suggestion
+        fetchCategories().then(cats => {
+          const sel = modal.querySelector('select[name="category"]');
+          const suggested = data.category || '';
+          if (sel) populateCategorySelect(sel, cats, suggested || 'Uncategorized');
+        });
+
+        const form = modal.querySelector('#confirm-expense-form');
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault(); 
+
+            const saveButton = form.querySelector('button[type="submit"]');
+            saveButton.disabled = true;
+            saveButton.textContent = 'Saving...';
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch("{{ url_for('main.add_expense') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    await updateDashboardStats();
+                    modal.remove();
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                saveButton.disabled = false;
+                saveButton.textContent = 'Save Expense';
+            }
+        });
+    }
+
+    function uploadReceipt() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*,application/pdf';
+        input.onchange = async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('receipt', file);
+
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="glass-effect rounded-2xl p-8 max-w-md mx-4 text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-primary-400 to-primary-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-spinner fa-spin text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-slate-900 mb-2">Processing Receipt...</h3>
+                    <p class="text-slate-600">Analyzing file with OCR. Please wait.</p>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            try {
+                const response = await fetch("{{ url_for('main.upload_receipt') }}", {
+                    method: "POST",
+                    body: formData
+                });
+                
+                const result = await response.json();
+                modal.remove();
+
+                if (result.success) {
+                    showOcrModal(result);
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (err) {
+                modal.remove();
+                alert("Error: " + err.message);
+            }
+        };
+        input.click();
+    }
+
+
+    // --- CATEGORY MANAGEMENT (DB Version) ---
+    function manageCategories() {
+        // We use the new add/delete routes
+        const apiGet = "{{ url_for('main.get_categories') }}";
+        const apiAdd = "{{ url_for('main.add_category') }}";
+
+        // Helper to create elements
+        const el = (tag, attrs = {}, children = []) => {
+            const node = document.createElement(tag);
+            Object.entries(attrs).forEach(([k, v]) => {
+                if (k === 'class') node.className = v;
+                else if (k === 'html') node.innerHTML = v;
+                else node.setAttribute(k, v);
+            });
+            (Array.isArray(children) ? children : [children]).forEach(c => {
+                if (typeof c === 'string') node.appendChild(document.createTextNode(c));
+                else node.appendChild(c);
+            });
+            return node;
+        };
+
+        const overlay = el('div', { class: 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50' });
+        const modal = el('div', { class: 'glass-effect rounded-2xl p-6 max-w-md w-full' });
+
+        // Header
+        const header = el('div', { class: 'flex items-center justify-between mb-4' });
+        header.appendChild(el('h3', { class: 'text-lg font-semibold text-slate-900' }, 'Manage Categories'));
+        const closeBtn = el('button', { class: 'text-slate-500', title: 'Close', type: 'button' }, '✕');
+        header.appendChild(closeBtn);
+        modal.appendChild(header);
+
+        // Controls (Add New)
+        const controls = el('div', { class: 'mb-3 flex gap-2' });
+        const addInput = el('input', { class: 'flex-1 px-3 py-2 rounded-lg border', placeholder: 'New category...', type: 'text' });
+        const addBtn = el('button', { class: 'px-3 py-2 btn-primary text-white rounded-lg', type: 'button' }, 'Add');
+        controls.appendChild(addInput); 
+        controls.appendChild(addBtn);
+        modal.appendChild(controls);
+
+        // List Container
+        const listWrap = el('div', { class: 'max-h-56 overflow-y-auto mb-4' });
+        const list = el('ul', { class: 'space-y-2' });
+        listWrap.appendChild(list);
+        modal.appendChild(listWrap);
+
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        // Close Logic
+        const closeModal = () => overlay.remove();
+        closeBtn.addEventListener('click', closeModal);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+        // Render List Function
+        function renderRow(cat) {
+            const li = el('li', { class: 'flex items-center justify-between bg-white rounded-lg p-3 border shadow-sm', id: `cat-${cat.id}` });
+            li.appendChild(el('span', { class: 'font-medium text-slate-700' }, cat.name));
+            
+            const delBtn = el('button', { class: 'text-red-500 hover:text-red-700 px-2', title: 'Delete' }, '🗑');
+            delBtn.onclick = async () => {
+                if(!confirm('Delete this category?')) return;
+                try {
+                    const res = await fetch(`/api/delete_category/${cat.id}`, { method: 'POST' });
+                    const data = await res.json();
+                    if(data.success) li.remove();
+                    else alert(data.message);
+                } catch(e) { alert('Error deleting'); }
+            };
+            li.appendChild(delBtn);
+            list.appendChild(li);
+        }
+
+        // Load Categories
+        (async () => {
+            try {
+                const res = await fetch(apiGet);
+                const data = await res.json();
+                if(data.success && data.categories.length > 0) {
+                    data.categories.forEach(renderRow);
+                } else {
+                    list.innerHTML = '<p class="text-center text-slate-400 text-sm mt-4">No categories found.</p>';
+                }
+            } catch(e) { console.error(e); }
+        })();
+
+        // Add Category Logic
+        addBtn.onclick = async () => {
+            const name = addInput.value.trim();
+            if(!name) return;
+            
+            addBtn.disabled = true;
+            addBtn.innerHTML = '...';
+            
+            try {
+                const res = await fetch(apiAdd, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name: name})
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    // Remove "empty" message if it exists
+                    if(list.querySelector('p')) list.innerHTML = '';
+                    
+                    // Add new row
+                    renderRow({id: data.id, name: data.name});
+                    addInput.value = '';
+                } else {
+                    alert(data.message);
+                }
+            } catch(e) { alert('Error adding category'); }
+            
+            addBtn.disabled = false;
+            addBtn.innerHTML = 'Add';
+        };
+    }
+
+
+
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        document.querySelectorAll('.action-btn, .btn-primary').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (!this.disabled) {
+                    this.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 150);
+                }
+            });
+        });
+    });
+    
+    function openBankModal() {
+        document.getElementById('bank-modal').classList.remove('hidden');
+    }
+
+    function closeBankModal() {
+        document.getElementById('bank-modal').classList.add('hidden');
+    }
+
+    // --- BANK INTEGRATION JS ---
+    async function connectBank() {
+        const btn = event.target.closest('button');
+        const originalContent = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
+
+        // Simulate a secure handshake delay (1.5 seconds)
+        await new Promise(r => setTimeout(r, 1500));
+
+        try {
+            const response = await fetch("/api/connect_bank", { method: 'POST' });
+            const result = await response.json();
+            
+            if (result.success) {
+                alert(result.message);
+                location.reload(); // Reload to show the "Connected" state
+            } else {
+                alert("Connection failed: " + result.message);
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+            }
+        } catch (err) {
+            alert("Network error");
+            btn.innerHTML = originalContent;
+            btn.disabled = false;
+        }
+    }
+
+    async function disconnectBank() {
+        if(!confirm("Are you sure you want to disconnect your bank account?")) return;
+
+        try {
+            const response = await fetch("/api/disconnect_bank", { method: 'POST' });
+            const result = await response.json();
+            if(result.success) {
+                location.reload();
+            }
+        } catch (err) {
+            alert("Error disconnecting.");
+        }
+    }
+
+    async function syncTransactions() {
+        const btn = event.target.closest('button');
+        const originalContent = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing...';
+
+        try {
+            const response = await fetch("/api/sync_transactions", { method: 'POST' });
+            const result = await response.json();
+            
+            if (result.success) {
+                alert(`${result.message}\n\nAdded:\n- ${result.transactions.join('\n- ')}`);
+                await updateDashboardStats(); // Refresh dashboard numbers instantly
+            } else {
+                alert("Sync failed: " + result.message);
+            }
+        } catch (err) {
+            alert("Sync error occurred.");
+        } finally {
+            btn.innerHTML = originalContent;
+            btn.disabled = false;
+        }
+    }
+
+
+</script>
+
+</body>
+</html>

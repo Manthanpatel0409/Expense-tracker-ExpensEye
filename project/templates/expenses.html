@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Expenses - ExpensEye</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#14b8a6',
+                        secondary: '#10b981',
+                        accent: '#f59e0b'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-teal-50 via-emerald-50 to-cyan-50 min-h-screen">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div id="flash-container" class="fixed top-5 right-5 z-50 space-y-3 w-full max-w-sm" style="z-index: 1000;">
+          {% for category, message in messages %}
+            <div class="toast-message p-4 rounded-lg shadow-lg flex items-center space-x-3 
+                        {% if category == 'success' %}bg-green-500 text-white
+                        {% else %}bg-red-500 text-white{% endif %}"
+                 style="opacity: 1; transition: opacity 0.5s ease;">
+              {% if category == 'success' %}
+                <i class="fas fa-check-circle text-xl"></i>
+              {% else %}
+                <i class="fas fa-times-circle text-xl"></i>
+              {% endif %}
+              <span class="flex-1">{{ message }}</span>
+              <button onclick="this.parentElement.style.opacity='0'; setTimeout(() => this.parentElement.remove(), 500);" class="text-white/70 hover:text-white text-2xl font-bold">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+        <script>
+          document.addEventListener('DOMContentLoaded', (event) => {
+            const toasts = document.querySelectorAll('.toast-message');
+            toasts.forEach((toast, index) => {
+              setTimeout(() => {
+                if (toast) {
+                  toast.style.opacity = '0';
+                  setTimeout(() => toast.remove(), 500);
+                }
+              }, 5000 + (index * 500));
+            });
+          });
+        </script>
+      {% endif %}
+    {% endwith %}
+
+    <header class="sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-200/50 z-50 shadow-sm">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-list text-2xl text-primary"></i>
+                    <span class="text-xl font-bold text-gray-800">Expenses</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="{{ url_for('main.home') }}" class="text-slate-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-home"></i>
+                        <span>Home</span>
+                    </a>
+                    <a href="{{ url_for('main.analytics') }}" class="text-slate-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Analytics</span>
+                    </a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('main.logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 hover:shadow-lg inline-flex items-center">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </a>
+                </div>
+
+                <div class="md:hidden">
+                    <button onclick="toggleMobileMenu()" class="text-gray-600 hover:text-primary">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div id="mobileMenu" class="hidden md:hidden bg-white/80 backdrop-blur-md border-t border-slate-200/50">
+            <div class="px-4 py-3 space-y-2">
+                <a href="{{ url_for('main.home') }}" class="block text-slate-600 hover:text-primary font-medium py-2">Home</a>
+                <a href="{{ url_for('main.analytics') }}" class="block text-slate-600 hover:text-primary font-medium py-2">Analytics</a>
+                <a href="{{ url_for('main.logout') }}" class="w-full block text-center bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full font-medium mt-2">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="mb-12">
+            <div class="inline-block bg-teal-100 text-primary px-4 py-2 rounded-full text-sm font-semibold mb-4">
+                <i class="fas fa-receipt mr-2"></i>Your Records
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-3">All Expenses</h1>
+            <p class="text-lg text-gray-600">Manage and track all your uploaded expense records in one place</p>
+        </div>
+
+        <div class="bg-white/70 backdrop-blur-md rounded-2xl p-8 shadow-lg border border-teal-100/50 mb-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center mr-3">
+                    <i class="fas fa-search text-white"></i>
+                </div>
+                Filter & Search
+            </h2>
+            <form id="search-form" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label for="name" class="block text-sm font-semibold text-gray-700 mb-3">Expense Name</label>
+                    <input type="text" id="name" name="name" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all duration-300 text-gray-800 placeholder-gray-400" placeholder="Search by name...">
+                </div>
+                <div>
+                    <label for="date" class="block text-sm font-semibold text-gray-700 mb-3">Date</label>
+                    <input type="date" id="date" name="date" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all duration-300 text-gray-800">
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all duration-300 flex items-center justify-center space-x-2 font-medium">
+                    <i class="fas fa-filter"></i>
+                    <span>Search</span>
+                </button>
+                <button type="button" onclick="resetSearch()" class="w-full bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-all duration-300 flex items-center justify-center space-x-2 font-medium">
+                    <i class="fas fa-redo"></i>
+                    <span>Reset</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white/70 backdrop-blur-md rounded-2xl shadow-lg border border-teal-100/50 overflow-hidden">
+            <div class="p-6 border-b border-teal-100/50 bg-gradient-to-r from-teal-50/50 to-emerald-50/50">
+                <h2 class="text-2xl font-semibold text-gray-800 flex items-center">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center mr-3">
+                        <i class="fas fa-table text-white"></i>
+                    </div>
+                    Expense Records
+                </h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gradient-to-r from-teal-50/70 to-emerald-50/70 border-b border-teal-100/50">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">ID</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Expense Name</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Date</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Category</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Amount</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Details</th>
+                            <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenses-tbody" class="divide-y divide-teal-100/30">
+                        {% if expenses %}
+                            {% for exp in expenses %}
+                            <tr id="expense-{{ exp.id }}" class="hover:bg-teal-50/40 transition-colors duration-200">
+                                <td class="px-6 py-4 text-sm text-gray-600 font-medium">{{ exp.id }}</td>
+                                <td class="exp-name px-6 py-4 text-sm font-semibold text-gray-800">{{ exp.name }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-600">{{ exp.date.strftime('%Y-%m-%d') }}</td>
+                                <td class="exp-category px-6 py-4">
+                                    <span class="inline-flex px-3 py-1 text-xs font-semibold bg-blue-100 text-blue-700 rounded-full">
+                                        {{ exp.category_ref.name if exp.category_ref else 'Uncategorized' }}
+                                    </span>
+                                </td>
+                                <td class="exp-amount px-6 py-4 text-sm font-bold text-primary">₹{{ "%.2f"|format(exp.amount) }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate" title="{{ exp.text or '-' }}">{{ exp.text or '-' }}</td>
+                                <td class="px-6 py-4">
+                                    <div class="flex space-x-1">
+                                        <button 
+                                            type="button"
+                                            onclick="openEditModal(this)"
+                                            data-url="{{ url_for('main.edit_expense', expense_id=exp.id) }}"
+                                            data-id="{{ exp.id }}"
+                                            data-name="{{ exp.name }}"
+                                            data-amount="{{ exp.amount }}"
+                                            data-category="{{ exp.category_id }}"
+                                            class="text-primary hover:text-secondary p-2 rounded-lg hover:bg-teal-100 transition-colors" 
+                                            title="Edit">
+                                            <i class="fas fa-pen text-lg"></i>
+                                        </button>
+
+                                        <form onsubmit="deleteExpense(event, this)" data-url="{{ url_for('main.delete_expense', expense_id=exp.id) }}" data-id="{{ exp.id }}">
+                                            <button type="submit" class="text-red-500 hover:text-red-700 p-2 rounded-lg hover:bg-red-100 transition-colors" title="Delete">
+                                                <i class="fas fa-trash text-lg"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-12 text-gray-500">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <i class="fas fa-inbox text-5xl text-gray-300 mb-4"></i>
+                                        <p class="text-lg font-medium">No expenses found</p>
+                                        <p class="text-sm text-gray-400">Start by uploading your first receipt</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl border border-teal-100">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">Edit Expense</h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="edit-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Expense Name</label>
+                    <input type="text" id="edit-name" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all duration-300 text-gray-800">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Amount (₹)</label>
+                    <input type="number" id="edit-amount" step="0.01" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all duration-300 text-gray-800">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Category</label>
+                    <select id="edit-category" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-primary focus:ring-4 focus:ring-primary/20 transition-all duration-300 text-gray-800">
+                        <option value="">-- Select Category --</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex space-x-3 pt-4">
+                    <button type="submit" class="flex-1 bg-gradient-to-r from-primary to-secondary text-white py-3 rounded-lg hover:shadow-lg transition-all duration-300 font-semibold">
+                        Save Changes
+                    </button>
+                    <button type="button" onclick="closeEditModal()" class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg hover:bg-gray-300 transition-colors font-semibold">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        document.getElementById('mobile-menu-btn').addEventListener('click', function() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        });
+
+        // Search functionality
+        document.getElementById('search-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const date = document.getElementById('date').value;
+            filterExpenses(name, date);
+        });
+
+        function filterExpenses(name, date) {
+            const rows = document.querySelectorAll('#expenses-tbody tr');
+            let visibleCount = 0;
+            
+            rows.forEach(row => {
+                const expenseName = row.cells[1].textContent.toLowerCase();
+                const expenseDate = row.cells[2].textContent;
+                
+                const nameMatch = !name || expenseName.includes(name.toLowerCase());
+                const dateMatch = !date || expenseDate === date;
+                
+                if (nameMatch && dateMatch) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            const noData = document.getElementById('no-data');
+            const tbody = document.getElementById('expenses-tbody');
+            if (visibleCount === 0) {
+                // Handle visibility of the no-data message if you add an ID for it
+            }
+        }
+
+        // --- EDIT MODAL LOGIC ---
+        function openEditModal(el) {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+
+            // Read values from data attributes (set in HTML)
+            const editUrl = el.dataset.url;
+            const id = el.dataset.id;
+            const name = el.dataset.name;
+            const amount = el.dataset.amount;
+            const categoryId = el.dataset.category;
+
+            // Store the edit URL and ID on the modal for later use
+            modal.dataset.expenseId = id;
+            modal.dataset.editUrl = editUrl;
+
+            // Pre-fill the form fields
+            document.getElementById('edit-name').value = name;
+            document.getElementById('edit-amount').value = parseFloat(amount);
+            document.getElementById('edit-category').value = categoryId || '';
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        // Handle Edit Form Submission (AJAX)
+        document.getElementById('edit-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const modal = document.getElementById('edit-modal');
+            const expenseId = modal.dataset.expenseId;
+            const editUrl = modal.dataset.editUrl; 
+
+            const formData = new FormData();
+            const name = document.getElementById('edit-name').value;
+            const amount = document.getElementById('edit-amount').value;
+            const categoryId = document.getElementById('edit-category').value;
+            
+            formData.append('name', name);
+            formData.append('amount', amount);
+            formData.append('category', categoryId);
+
+            try {
+                const response = await fetch(editUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    // Instantly update the table row
+                    const row = document.getElementById(`expense-${expenseId}`);
+                    if (row) {
+                        row.querySelector('.exp-name').textContent = name;
+                        row.querySelector('.exp-amount').textContent = '₹' + parseFloat(amount).toFixed(2);
+                        
+                        // Update the category pill
+                        const selectEl = document.getElementById('edit-category');
+                        const selectedText = selectEl.options[selectEl.selectedIndex].text;
+                        row.querySelector('.exp-category span').textContent = selectedText;
+                    }
+                    closeEditModal();
+                } else {
+                    alert('Error updating expense!');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Something went wrong.');
+            }
+        });
+
+        // --- DELETE LOGIC ---
+        function deleteExpense(event, formEl) {
+            event.preventDefault(); 
+
+            const deleteUrl = formEl.dataset.url;
+            const expenseId = formEl.dataset.id;
+
+            if (!confirm('Are you sure you want to delete this expense?')) {
+                return;
+            }
+
+            fetch(deleteUrl, { 
+                method: 'POST',
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const row = document.getElementById(`expense-${expenseId}`);
+                    if (row) {
+                        row.remove();
+                    }
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            })
+            .catch(err => {
+                console.error('Delete error:', err);
+                alert('An unexpected error occurred.');
+            });
+        }
+
+        function resetSearch() {
+            document.getElementById('name').value = '';
+            document.getElementById('date').value = '';
+            filterExpenses('', '');
+        }
+
+        function logout() {
+            window.location.href = "{{ url_for('main.logout') }}";
+        }
+
+        
+  
+    </script>
+
+</body>
+</html>
